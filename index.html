@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Password Strength Checker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0a0c10;
+      --surface:   #111318;
+      --border:    #1e2230;
+      --muted:     #3a3f52;
+      --text:      #c8cdd8;
+      --label:     #666e85;
+      --weak:      #e05252;
+      --fair:      #e08c2e;
+      --good:      #d4c224;
+      --strong:    #3ecf72;
+      --mono:      'Share Tech Mono', monospace;
+      --sans:      'Syne', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background-image:
+        radial-gradient(ellipse 60% 50% at 50% -10%, rgba(62,207,114,.07) 0%, transparent 70%),
+        repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(255,255,255,.015) 39px, rgba(255,255,255,.015) 40px),
+        repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(255,255,255,.015) 39px, rgba(255,255,255,.015) 40px);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 48px 44px 44px;
+      width: 100%;
+      max-width: 460px;
+      position: relative;
+      box-shadow: 0 0 0 1px rgba(62,207,114,.04), 0 32px 64px rgba(0,0,0,.55);
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent 0%, var(--strong) 40%, transparent 100%);
+      opacity: .6;
+    }
+
+    .tag {
+      font-size: 10px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: var(--strong);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    h1 {
+      font-family: var(--sans);
+      font-size: 26px;
+      font-weight: 800;
+      color: #e8eaf0;
+      letter-spacing: -.02em;
+      margin-bottom: 32px;
+      line-height: 1.15;
+    }
+
+    /* ── Input ── */
+    .input-wrap {
+      position: relative;
+      margin-bottom: 28px;
+    }
+
+    .input-wrap label {
+      display: block;
+      font-size: 10px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--label);
+      margin-bottom: 10px;
+    }
+
+    #password {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 18px;
+      letter-spacing: .12em;
+      padding: 14px 48px 14px 16px;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+      caret-color: var(--strong);
+    }
+
+    #password:focus {
+      border-color: var(--muted);
+      box-shadow: 0 0 0 3px rgba(62,207,114,.07);
+    }
+
+    .toggle-btn {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--label);
+      font-size: 16px;
+      line-height: 1;
+      transition: color .2s;
+      padding: 0;
+    }
+
+    .toggle-btn:hover { color: var(--text); }
+
+    /* ── Strength bar ── */
+    .bar-section { margin-bottom: 24px; }
+
+    .bar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .bar-header span:first-child {
+      font-size: 10px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--label);
+    }
+
+    #strength-label {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      transition: color .3s;
+    }
+
+    .bar-track {
+      height: 5px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    #strength-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: var(--weak);
+      transition: width .4s cubic-bezier(.23,1,.32,1), background .4s;
+    }
+
+    /* ── Checklist ── */
+    .checks-title {
+      font-size: 10px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--label);
+      margin-bottom: 14px;
+    }
+
+    .checks {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--muted);
+      transition: color .25s;
+    }
+
+    .check-item.pass { color: var(--text); }
+
+    .icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 2px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 11px;
+      transition: background .25s, border-color .25s;
+      background: transparent;
+    }
+
+    .check-item.pass .icon {
+      background: rgba(62,207,114,.12);
+      border-color: rgba(62,207,114,.35);
+      color: var(--strong);
+    }
+
+    .check-item.pass .icon::after {
+      content: '✓';
+      font-size: 11px;
+    }
+
+    /* ── Entropy badge ── */
+    .entropy {
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--label);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    #entropy-val {
+      color: var(--text);
+      transition: color .3s;
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <span class="tag">// security tool</span>
+  <h1>Password<br>Strength</h1>
+
+  <div class="input-wrap">
+    <label for="password">Enter password</label>
+    <input type="password" id="password" placeholder="••••••••••••" autocomplete="off" spellcheck="false" />
+    <button class="toggle-btn" id="toggle" title="Show / hide" aria-label="Toggle visibility">👁</button>
+  </div>
+
+  <div class="bar-section">
+    <div class="bar-header">
+      <span>Strength</span>
+      <span id="strength-label">—</span>
+    </div>
+    <div class="bar-track">
+      <div id="strength-fill"></div>
+    </div>
+  </div>
+
+  <p class="checks-title">Requirements</p>
+  <ul class="checks" id="checks">
+    <li class="check-item" id="c-len">
+      <span class="icon"></span>
+      <span>At least 8 characters</span>
+    </li>
+    <li class="check-item" id="c-upper">
+      <span class="icon"></span>
+      <span>Has uppercase letter</span>
+    </li>
+    <li class="check-item" id="c-num">
+      <span class="icon"></span>
+      <span>Has a number</span>
+    </li>
+    <li class="check-item" id="c-special">
+      <span class="icon"></span>
+      <span>Has a special character (!@#$…)</span>
+    </li>
+  </ul>
+
+  <div class="entropy">
+    <span>Estimated entropy</span>
+    <span id="entropy-val">— bits</span>
+  </div>
+</div>
+
+<script>
+  const input       = document.getElementById('password');
+  const fill        = document.getElementById('strength-fill');
+  const label       = document.getElementById('strength-label');
+  const toggleBtn   = document.getElementById('toggle');
+  const entropyEl   = document.getElementById('entropy-val');
+
+  const checks = {
+    len:     document.getElementById('c-len'),
+    upper:   document.getElementById('c-upper'),
+    num:     document.getElementById('c-num'),
+    special: document.getElementById('c-special'),
+  };
+
+  const rules = {
+    len:     p => p.length >= 8,
+    upper:   p => /[A-Z]/.test(p),
+    num:     p => /[0-9]/.test(p),
+    special: p => /[^A-Za-z0-9]/.test(p),
+  };
+
+  const levels = [
+    { label: '—',      color: 'var(--muted)',  width: '0%'   },
+    { label: 'Weak',   color: 'var(--weak)',   width: '20%'  },
+    { label: 'Weak',   color: 'var(--weak)',   width: '30%'  },
+    { label: 'Fair',   color: 'var(--fair)',   width: '52%'  },
+    { label: 'Good',   color: 'var(--good)',   width: '75%'  },
+    { label: 'Strong', color: 'var(--strong)', width: '100%' },
+  ];
+
+  function calcEntropy(p) {
+    let pool = 0;
+    if (/[a-z]/.test(p)) pool += 26;
+    if (/[A-Z]/.test(p)) pool += 26;
+    if (/[0-9]/.test(p)) pool += 10;
+    if (/[^A-Za-z0-9]/.test(p)) pool += 32;
+    return pool > 0 ? Math.round(p.length * Math.log2(pool)) : 0;
+  }
+
+  function update() {
+    const p = input.value;
+
+    // Update checklist
+    let passed = 0;
+    for (const [key, el] of Object.entries(checks)) {
+      const ok = rules[key](p);
+      el.classList.toggle('pass', ok);
+      if (ok) passed++;
+    }
+
+    // Score: 0 if empty, else 1 (non-empty) + passed checks (up to 4) = 1–5
+    const score = p.length === 0 ? 0 : 1 + passed;
+    const lvl   = levels[score];
+
+    fill.style.width      = lvl.width;
+    fill.style.background = lvl.color;
+    label.textContent     = lvl.label;
+    label.style.color     = lvl.color;
+
+    // Entropy
+    const bits = p.length > 0 ? calcEntropy(p) : null;
+    entropyEl.textContent = bits !== null ? `~${bits} bits` : '— bits';
+    entropyEl.style.color = score >= 4 ? 'var(--strong)' : score >= 3 ? 'var(--good)' : 'var(--text)';
+  }
+
+  input.addEventListener('input', update);
+
+  // Show / hide toggle
+  toggleBtn.addEventListener('click', () => {
+    const hidden = input.type === 'password';
+    input.type = hidden ? 'text' : 'password';
+    toggleBtn.textContent = hidden ? '🙈' : '👁';
+  });
+</script>
+</body>
+</html>
